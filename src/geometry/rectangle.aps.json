@@ -1,0 +1,27 @@
+{
+  "$APS.JSON": "1.0.0",
+  "$typeid": "map<>",
+  "$value": {
+    "rectangle": {
+      "$typeid": "aps.solid.v1",
+      "$value": {
+        "vertices": [
+          [0, 0, 0],
+          [2, 0, 0],
+          [2, 1, 0],
+          [0, 1, 0]
+        ],
+        "faces": [
+          [0, 1, 2],
+          [0, 2, 3]
+        ],
+        "material": {
+          "$typeid": "aps.material.v1",
+          "$value": {
+            "color": [0.1, 0.8, 0.2, 1.0]
+          }
+        }
+      }
+    }
+  }
+}
