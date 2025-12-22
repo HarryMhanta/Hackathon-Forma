@@ -6,7 +6,6 @@ import drawLine from "./geometry/line";
 import drawRectangle from "./geometry/rectangle";
 import {SunAnalysisPrompt} from "./sun-analysis/SunAnalysisPrompt";
 
-// 3 Legged Token
 const clientId = import.meta.env.VITE_FORMA_EXTENSION_CLIENT_ID || "";
 const callbackUrl = import.meta.env.VITE_FORMA_EXTENSION_CALLBACK_URL || "";
 Forma.auth.configure({
@@ -41,7 +40,6 @@ Forma.auth.acquireTokenOverlay().then(async (tokenResponse) => {
       projectElement.innerText = JSON.stringify(projectData);
       const projectContainer = document.querySelector(".iwopt-fcs-project");
       if (projectContainer) {
-          //projectContainer.appendChild(projectElement);
       } else {
           console.error("Project container not found");
       }
@@ -308,9 +306,7 @@ function App() {
 
     async function fetchById(inputValue: string) {
         console.log("Input value:", inputValue);
-        //if (roadPaths.includes(inputValue))
         {
-            //console.log("Selected road footprint:", (await Forma.geometry.getFootprint({path: inputValue})));
             console.log("Deleted road footprint:", (await Forma.render.remove({ id: inputValue })));
         }
     }

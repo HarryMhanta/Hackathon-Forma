@@ -2,9 +2,8 @@ import {Forma} from "forma-embedded-view-sdk/auto";
 import { GeometryData, Transform } from "forma-embedded-view-sdk/render";
 
 const drawLine = async () => {
-    // Define the line geometry
     const geometryData: GeometryData = {
-        color: new Uint8Array([12, 12, 12, 127]), // RGBA color (red in this case)
+        color: new Uint8Array([12, 12, 12, 127]),
         position: new Float32Array([
           267.58164683028605, 13.276030797873318, 0,
           273.6391709146427, -55.73187043075884, 0,
@@ -66,7 +65,7 @@ const drawLine = async () => {
         ]),
     };
     const transform: Transform = [
-          1, 0, 0, 0, // Rotation and scale
+          1, 0, 0, 0,
           0, 1, 0, 0,
           0, 0, 1, 0,
           0, 0, 0, 1

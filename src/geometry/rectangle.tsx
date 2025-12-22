@@ -6,8 +6,6 @@ const rectangleData = JSON.parse(rectangleDataRaw);
 
 const drawRectangle = async () => {
     try {
-        // Extract data from the APS.JSON format
-        // The structure is: $value -> rectangle -> $value -> vertices/faces/material
         const rectangleValue = rectangleData.$value.rectangle.$value;
         const vertices = rectangleValue.vertices;
         const faces = rectangleValue.faces;
@@ -19,19 +17,15 @@ const drawRectangle = async () => {
             materialColor
         });
 
-        // Convert vertices to Float32Array for position data
-        // Each face defines a triangle, so we need to expand the vertices
         const positions: number[] = [];
         
         for (const face of faces) {
-            // Each face is a triangle with 3 vertex indices
             for (const vertexIndex of face) {
                 const vertex = vertices[vertexIndex];
                 positions.push(vertex[0], vertex[1], vertex[2]);
             }
         }
         
-        // Convert material color from [0-1] range to [0-255] range for RGBA
         const color = new Uint8Array([
             Math.floor(materialColor[0] * 255),
             Math.floor(materialColor[1] * 255),
@@ -45,10 +39,10 @@ const drawRectangle = async () => {
         };
 
         const transform: Transform = [
-            1, 0, 0, 0, // Rotation and scale
+            1, 0, 0, 0,
             0, 1, 0, 0,
             0, 0, 1, 0,
-            0, 0, 0, 1  // Translation
+            0, 0, 0, 1
         ];
 
         const {id} = await Forma.render.addMesh({ geometryData, transform });
