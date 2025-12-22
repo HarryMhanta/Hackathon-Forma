@@ -80,3 +80,150 @@ section {
 		border: 1px solid #bbb;
 	}
 }
+
+/* Sun Analysis Prompt Styles */
+.sun-analysis-prompt {
+	margin-top: 2rem;
+	padding: 1.5rem;
+	border: 1px solid #ddd;
+	border-radius: 0.5rem;
+	background-color: #f9f9f9;
+	text-align: left;
+}
+
+.sun-analysis-prompt h3 {
+	margin-top: 0;
+	color: #333;
+}
+
+.sun-analysis-prompt .description {
+	color: #666;
+	font-size: 0.9rem;
+	margin-bottom: 1rem;
+}
+
+.prompt-form {
+	margin-bottom: 1.5rem;
+}
+
+.input-group {
+	display: flex;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+}
+
+.prompt-input {
+	flex: 1;
+	padding: 0.75rem;
+	border: 1px solid #ccc;
+	border-radius: 0.25rem;
+	font-size: 1rem;
+}
+
+.prompt-input:focus {
+	outline: none;
+	border-color: #673ab8;
+	box-shadow: 0 0 0 2px rgba(103, 58, 184, 0.1);
+}
+
+.submit-button {
+	padding: 0.75rem 1.5rem;
+	background-color: #673ab8;
+	color: white;
+	border: none;
+	border-radius: 0.25rem;
+	cursor: pointer;
+	font-size: 1rem;
+	font-weight: 500;
+	transition: background-color 0.2s;
+}
+
+.submit-button:hover:not(:disabled) {
+	background-color: #5e35b1;
+}
+
+.submit-button:disabled {
+	background-color: #ccc;
+	cursor: not-allowed;
+}
+
+.result {
+	padding: 1rem;
+	border-radius: 0.25rem;
+	margin-bottom: 1rem;
+}
+
+.result.success {
+	background-color: #e8f5e9;
+	border: 1px solid #4caf50;
+}
+
+.result.error {
+	background-color: #ffebee;
+	border: 1px solid #f44336;
+}
+
+.result-header {
+	margin-bottom: 0.5rem;
+	font-size: 1.1rem;
+}
+
+.result-message {
+	margin-bottom: 0.5rem;
+}
+
+.result-error {
+	color: #c62828;
+	font-size: 0.9rem;
+	margin-top: 0.5rem;
+}
+
+.result-data {
+	margin-top: 0.5rem;
+	font-size: 0.9rem;
+	color: #666;
+}
+
+.command-history,
+.examples {
+	margin-top: 1.5rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid #ddd;
+}
+
+.command-history h4,
+.examples h4 {
+	margin-top: 0;
+	margin-bottom: 0.75rem;
+	color: #333;
+	font-size: 1rem;
+}
+
+.command-history ul,
+.example-list {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.history-item,
+.example-item {
+	padding: 0.5rem;
+	margin-bottom: 0.5rem;
+	background-color: white;
+	border: 1px solid #ddd;
+	border-radius: 0.25rem;
+	cursor: pointer;
+	transition: background-color 0.2s;
+	font-size: 0.9rem;
+}
+
+.history-item:hover,
+.example-item:hover {
+	background-color: #f0f0f0;
+	border-color: #673ab8;
+}
+
+.section {
+	margin-bottom: 1.5rem;
+}

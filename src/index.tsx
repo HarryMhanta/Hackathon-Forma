@@ -4,6 +4,7 @@ import {Forma} from "forma-embedded-view-sdk/auto";
 import {useState, useEffect} from "preact/hooks";
 import drawLine from "./geometry/line";
 import drawRectangle from "./geometry/rectangle";
+import {SunAnalysisPrompt} from "./sun-analysis/SunAnalysisPrompt";
 
 // 3 Legged Token
 const clientId = import.meta.env.VITE_FORMA_EXTENSION_CLIENT_ID || "";
@@ -155,6 +156,9 @@ function App() {
                 <button onClick={drawTheLine}>Draw Line</button>
                 <button onClick={drawTheRectangle}>Draw Rectangle</button>
             </div>
+            <SunAnalysisPrompt onResult={(result) => {
+                console.log('[Sun Analysis Result]', result);
+            }} />
             <div class="iwopt-fcs-project"></div>
         </>
     );
