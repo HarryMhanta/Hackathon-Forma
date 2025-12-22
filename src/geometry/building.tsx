@@ -96,22 +96,9 @@ const createBasicBuilding = async (config: BuildingConfig): Promise<string> => {
 
     console.log(`[Building Creation] Creating floor stack with ${floors.length} floors...`);
     
-    // Create the building element
+    // Create the building element using the generated floors
     const { urn } = await Forma.elements.floorStack.createFromFloors({
-        floors: [
-            {
-             polygon: [ [0, 0], [10, 0], [10, 10], [0, 10], [0, 0] ],
-             height: 3,
-            },
-            {
-             polygon: [ [0, 0], [10, 0], [10, 10], [0, 10], [0, 0] ],
-             height: 2.6,
-            },
-            {
-             polygon: [ [0, 0], [10, 0], [10, 8], [0, 8], [0, 0] ],
-             height: 2.6,
-            },
-        ]
+        floors: floors
     });
 
     return urn;
@@ -230,7 +217,7 @@ export const createBuildingInteractive = async (
  * Create a single building at a specific position (non-interactive)
  * Supports different building types based on Forma's building creation methods
  */
-export const createBuilding = async (config: BuildingConfig): Promise<{ urn: string } | null> => {
+export const createBuilding = async (config: BuildingConfig): Promise<{ urn: string; path: string } | null> => {
     try {
         const buildingType = config.type || BuildingType.BASIC_BUILDING;
         const typeDef = BuildingTypeDefinitions[buildingType];
@@ -319,7 +306,7 @@ export const createBuilding = async (config: BuildingConfig): Promise<{ urn: str
         }
 
         console.log(`[Building Creation] ✓ Building successfully created at (${config.position.x}, ${config.position.y}, ${config.position.z}) with URN: ${urn}`);
-        return { urn };
+        return { urn, path: result.path };
     } catch (err) {
         const errorMessage = err instanceof Error ? err.message : String(err);
         console.error(`[Building Creation] ✗ Failed to create building:`, {
@@ -398,7 +385,7 @@ export const createRandomBuildings = async (
         baseZ?: number;
     },
     buildingType?: BuildingType
-): Promise<{ urns: string[]; created: number; failed: number }> => {
+): Promise<{ urns: string[]; paths: string[]; created: number; failed: number }> => {
     try {
         // Default bounds if not provided (100x100 meter area)
         const defaultBounds = bounds || {
@@ -410,6 +397,7 @@ export const createRandomBuildings = async (
         };
 
         const urns: string[] = [];
+        const paths: string[] = [];
         let created = 0;
         let failed = 0;
 
@@ -421,8 +409,9 @@ export const createRandomBuildings = async (
                 const config = generateRandomBuildingConfig(defaultBounds, buildingType);
                 const result = await createBuilding(config);
                 
-                if (result) {
+                if (result && result.path) {
                     urns.push(result.urn);
+                    paths.push(result.path);
                     created++;
                 } else {
                     failed++;
@@ -434,7 +423,7 @@ export const createRandomBuildings = async (
         }
 
         console.log(`[Building Creation] Completed: ${created} created, ${failed} failed`);
-        return { urns, created, failed };
+        return { urns, paths, created, failed };
     } catch (err) {
         console.error("[Building Creation] Error creating random buildings:", err);
         throw err;
@@ -455,7 +444,7 @@ export const createRandomBuildingsWithSpacing = async (
     },
     minSpacing: number = 10,
     buildingType?: BuildingType
-): Promise<{ urns: string[]; created: number; failed: number }> => {
+): Promise<{ urns: string[]; paths: string[]; created: number; failed: number }> => {
     try {
         const defaultBounds = bounds || {
             minX: -50,
@@ -466,6 +455,7 @@ export const createRandomBuildingsWithSpacing = async (
         };
 
         const urns: string[] = [];
+        const paths: string[] = [];
         const placedPositions: Array<{ x: number; y: number; width: number; depth: number }> = [];
         let created = 0;
         let failed = 0;
@@ -497,8 +487,9 @@ export const createRandomBuildingsWithSpacing = async (
                 // Position is valid, create the building
                 const result = await createBuilding(config);
                 
-                if (result) {
+                if (result && result.path) {
                     urns.push(result.urn);
+                    paths.push(result.path);
                     placedPositions.push({
                         x: config.position.x,
                         y: config.position.y,
@@ -520,7 +511,7 @@ export const createRandomBuildingsWithSpacing = async (
         }
 
         console.log(`[Building Creation] Completed: ${created} created, ${failed} failed`);
-        return { urns, created, failed };
+        return { urns, paths, created, failed };
     } catch (err) {
         console.error("[Building Creation] Error creating random buildings with spacing:", err);
         throw err;

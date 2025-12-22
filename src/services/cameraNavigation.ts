@@ -121,22 +121,61 @@ class CameraNavigationService {
 
         // Get geometry info for the entity type
         let geometryInfo: GeometryInfo | null = null;
+        let pathsToUse: string[] = [];
 
-        if (command.entity === 'building' && geometryContext.buildingPaths.length > 0) {
-            geometryInfo = await this.getGeometryCenter(geometryContext.buildingPaths);
+        if (command.entity === 'building') {
+            // Always try to get paths - use context first, then query if needed
+            pathsToUse = geometryContext.buildingPaths || [];
+            
+            // If no paths in context, try to query directly from Forma
+            if (pathsToUse.length === 0) {
+                console.log('[Camera Navigation] No buildings in context, querying directly from Forma...');
+                try {
+                    // Try both "buildings" (plural) and "building" (singular) category names
+                    try {
+                        pathsToUse = await Forma.geometry.getPathsByCategory({category: "buildings"});
+                        console.log(`[Camera Navigation] Found ${pathsToUse.length} buildings using "buildings" category`);
+                    } catch (err) {
+                        console.log('[Camera Navigation] "buildings" category failed, trying "building"...');
+                        try {
+                            pathsToUse = await Forma.geometry.getPathsByCategory({category: "building"});
+                            console.log(`[Camera Navigation] Found ${pathsToUse.length} buildings using "building" category`);
+                        } catch (err2) {
+                            console.warn('[Camera Navigation] Both category queries failed:', err2);
+                            pathsToUse = [];
+                        }
+                    }
+                } catch (error) {
+                    console.error('[Camera Navigation] Failed to query buildings:', error);
+                    pathsToUse = [];
+                }
+            } else {
+                console.log(`[Camera Navigation] Using ${pathsToUse.length} buildings from context`);
+            }
+            
+            if (pathsToUse.length === 0) {
+                return {
+                    success: false,
+                    message: `No buildings found in the scene. Try creating some buildings first using the building creation buttons.`
+                };
+            }
+            
+            geometryInfo = await this.getGeometryCenter(pathsToUse);
         } else if (command.entity === 'road' && geometryContext.roadPaths.length > 0) {
-            geometryInfo = await this.getGeometryCenter(geometryContext.roadPaths);
+            pathsToUse = geometryContext.roadPaths;
+            geometryInfo = await this.getGeometryCenter(pathsToUse);
         } else if (command.entity === 'intersection') {
             // For intersection, try to find where roads meet
             if (geometryContext.roadPaths.length > 0) {
-                geometryInfo = await this.getGeometryCenter(geometryContext.roadPaths);
+                pathsToUse = geometryContext.roadPaths;
+                geometryInfo = await this.getGeometryCenter(pathsToUse);
             }
         }
 
         if (!geometryInfo) {
             return {
                 success: false,
-                message: `No ${command.entity}s found in the scene`
+                message: `No ${command.entity}s found in the scene. Try creating some ${command.entity}s first.`
             };
         }
 

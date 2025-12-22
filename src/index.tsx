@@ -97,6 +97,7 @@ const populateRandomBuildings = async (count: number = 5, withSpacing: boolean =
         }
         
         console.log(`[Building Population] Created ${result.created} buildings, ${result.failed} failed`);
+        console.log(`[Building Population] Building paths:`, result.paths);
         
         // Wait for proposal to be persisted before querying
         try {
@@ -106,14 +107,34 @@ const populateRandomBuildings = async (count: number = 5, withSpacing: boolean =
             console.warn(`[Building Population] Could not wait for persistence:`, err);
         }
         
-        // Small delay to ensure buildings are available in geometry queries
-        await new Promise(resolve => setTimeout(resolve, 500));
+        // Wait longer for proposal to be fully persisted and buildings to be available
+        await new Promise(resolve => setTimeout(resolve, 1000));
         
-        // Refresh building paths after creation - use "buildings" (plural) as per Forma API
-        const buildingPaths = await Forma.geometry.getPathsByCategory({category: "buildings"});
+        // Use paths from creation result, and also try to query by category as fallback
+        let buildingPaths: string[] = result.paths || [];
+        
+        // Try to query by category to get all buildings (including any that existed before)
+        try {
+            const categoryPaths = await Forma.geometry.getPathsByCategory({category: "buildings"});
+            console.log(`[Building Population] Found ${categoryPaths.length} buildings using "buildings" category`);
+            // Merge with created paths, avoiding duplicates
+            const allPaths = new Set([...buildingPaths, ...categoryPaths]);
+            buildingPaths = Array.from(allPaths);
+        } catch (err) {
+            console.log(`[Building Population] "buildings" category failed, trying "building"...`);
+            try {
+                const categoryPaths = await Forma.geometry.getPathsByCategory({category: "building"});
+                console.log(`[Building Population] Found ${categoryPaths.length} buildings using "building" category`);
+                // Merge with created paths, avoiding duplicates
+                const allPaths = new Set([...buildingPaths, ...categoryPaths]);
+                buildingPaths = Array.from(allPaths);
+            } catch (err2) {
+                console.warn(`[Building Population] Could not query by category, using created paths only:`, err2);
+            }
+        }
+        
         console.log(`[Building Population] Total buildings in scene: ${buildingPaths.length}`);
-        
-        return result;
+        return { ...result, paths: buildingPaths };
     } catch (err) {
         console.error('[Building Population] Failed:', err);
         const errorMessage = err instanceof Error ? err.message : String(err);
@@ -123,6 +144,9 @@ const populateRandomBuildings = async (count: number = 5, withSpacing: boolean =
 
 
 
+// Global storage for building paths created in this session
+let globalBuildingPaths: string[] = [];
+
 function App() {
     const [buildingPaths, setBuildingPaths] = useState<string[]>([]);
     const [roadPaths, setRoadPaths] = useState<string[]>([]);
@@ -130,6 +154,16 @@ function App() {
     const [buildingError, setBuildingError] = useState<string | null>(null);
     const [buildingSuccess, setBuildingSuccess] = useState<string | null>(null);
     const [selectedBuildingType, setSelectedBuildingType] = useState<BuildingType | undefined>(undefined);
+    
+    // Helper function to update building paths and sync with global storage
+    const updateBuildingPaths = (newPaths: string[]) => {
+        // Merge with global paths and remove duplicates
+        const allPaths = Array.from(new Set([...globalBuildingPaths, ...newPaths]));
+        globalBuildingPaths = allPaths;
+        setBuildingPaths(allPaths);
+        console.log(`[App] Updated building paths: ${allPaths.length} total buildings`);
+        return allPaths;
+    };
 
     const createSingleBuilding = async (buildingType: BuildingType, interactive: boolean = true) => {
         await authReady;
@@ -166,10 +200,33 @@ function App() {
                 result = await createBuilding(baseConfig);
             }
             
-            // Wait a bit and then refresh building paths
-            await new Promise(resolve => setTimeout(resolve, 500));
-            const paths = await Forma.geometry.getPathsByCategory({category: "buildings"});
-            setBuildingPaths(paths);
+            // Wait longer for proposal to be fully persisted and buildings to be available
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Use path from result if available
+            let paths: string[] = [];
+            if (result && result.path) {
+                // Add the new path to existing paths
+                paths = updateBuildingPaths([result.path]);
+            } else {
+                // Fallback: try to query by category and merge with tracked paths
+                try {
+                    const categoryPaths = await Forma.geometry.getPathsByCategory({category: "buildings"});
+                    console.log(`[Building Creation] Found ${categoryPaths.length} buildings using "buildings" category`);
+                    paths = updateBuildingPaths(categoryPaths);
+                } catch (err) {
+                    console.log(`[Building Creation] "buildings" category failed, trying "building"...`);
+                    try {
+                        const categoryPaths = await Forma.geometry.getPathsByCategory({category: "building"});
+                        console.log(`[Building Creation] Found ${categoryPaths.length} buildings using "building" category`);
+                        paths = updateBuildingPaths(categoryPaths);
+                    } catch (err2) {
+                        console.error(`[Building Creation] Failed to query buildings:`, err2);
+                        // Keep existing tracked paths
+                        paths = updateBuildingPaths([]);
+                    }
+                }
+            }
             
             return result;
         } catch (err) {
@@ -180,16 +237,41 @@ function App() {
 
     useEffect(() => {
         const fetchData = async () => {
-            Forma.geometry
-                .getPathsByCategory({category: "buildings"})
-                .then(setBuildingPaths);
-            Forma.geometry
-            .getPathsByCategory({category: "road"})
-            .then(setRoadPaths);
+            // Start with tracked paths, then try to query by category to find any pre-existing buildings
+            let paths: string[] = [...globalBuildingPaths];
+            
+            // Try both category names for buildings
+            try {
+                const categoryPaths = await Forma.geometry.getPathsByCategory({category: "buildings"});
+                console.log(`[App] Found ${categoryPaths.length} buildings using "buildings" category`);
+                paths = Array.from(new Set([...paths, ...categoryPaths]));
+            } catch (err) {
+                try {
+                    const categoryPaths = await Forma.geometry.getPathsByCategory({category: "building"});
+                    console.log(`[App] Found ${categoryPaths.length} buildings using "building" category`);
+                    paths = Array.from(new Set([...paths, ...categoryPaths]));
+                } catch (err2) {
+                    console.warn('Failed to fetch buildings by category, using tracked paths only:', err2);
+                }
+            }
+            
+            // Update both global and state
+            globalBuildingPaths = paths;
+            setBuildingPaths(paths);
+            
+            try {
+                const roadPaths = await Forma.geometry.getPathsByCategory({category: "road"});
+                setRoadPaths(roadPaths);
+            } catch (err) {
+                console.error('Failed to fetch roads:', err);
+                setRoadPaths([]);
+            }
         };
         fetchData();
 
         Forma.proposal.subscribe(async () => {
+            // Wait a bit for proposal to be fully persisted
+            await new Promise(resolve => setTimeout(resolve, 500));
             fetchData();
         });
     }, []);
@@ -325,8 +407,8 @@ function App() {
                                 try {
                                     const result = await createSingleBuilding(selectedBuildingType, true);
                                     if (result) {
-                                        const paths = await Forma.geometry.getPathsByCategory({category: "buildings"});
-                                        setBuildingPaths(paths);
+                                        // Paths are already updated in createSingleBuilding
+                                        const paths = buildingPaths;
                                         setBuildingSuccess(`Successfully created ${BuildingTypeDefinitions[selectedBuildingType].name} building! Click in the scene to place it. Total buildings: ${paths.length}`);
                                     } else {
                                         setBuildingSuccess("Building creation cancelled");
@@ -362,7 +444,19 @@ function App() {
                                 setBuildingSuccess(null);
                                 try {
                                     await createSingleBuilding(selectedBuildingType, false);
-                                    const paths = await Forma.geometry.getPathsByCategory({category: "buildings"});
+                                    // Get updated paths after a short delay
+                                    await new Promise(resolve => setTimeout(resolve, 500));
+                                    let paths: string[] = [];
+                                    try {
+                                        paths = await Forma.geometry.getPathsByCategory({category: "buildings"});
+                                    } catch (err) {
+                                        try {
+                                            paths = await Forma.geometry.getPathsByCategory({category: "building"});
+                                        } catch (err2) {
+                                            // Use current state as fallback
+                                            paths = buildingPaths;
+                                        }
+                                    }
                                     setBuildingPaths(paths);
                                     setBuildingSuccess(`Successfully created ${BuildingTypeDefinitions[selectedBuildingType].name} building at random position! Total buildings: ${paths.length}`);
                                 } catch (err) {
@@ -403,8 +497,8 @@ function App() {
                                 setBuildingSuccess(null);
                                 try {
                                     const result = await populateRandomBuildings(5, true, selectedBuildingType);
-                                    const paths = await Forma.geometry.getPathsByCategory({category: "buildings"});
-                                    setBuildingPaths(paths);
+                                    // Use paths from result and update state
+                                    const paths = updateBuildingPaths(result.paths || []);
                                     const typeName = selectedBuildingType ? BuildingTypeDefinitions[selectedBuildingType].name : "random";
                                     setBuildingSuccess(`Successfully created ${result.created} ${typeName} building(s)! Total buildings: ${paths.length}`);
                                 } catch (err) {
@@ -426,8 +520,8 @@ function App() {
                                 setBuildingSuccess(null);
                                 try {
                                     const result = await populateRandomBuildings(10, true, selectedBuildingType);
-                                    const paths = await Forma.geometry.getPathsByCategory({category: "buildings"});
-                                    setBuildingPaths(paths);
+                                    // Use paths from result and update state
+                                    const paths = updateBuildingPaths(result.paths || []);
                                     const typeName = selectedBuildingType ? BuildingTypeDefinitions[selectedBuildingType].name : "random";
                                     setBuildingSuccess(`Successfully created ${result.created} ${typeName} building(s)! Total buildings: ${paths.length}`);
                                 } catch (err) {
@@ -449,8 +543,8 @@ function App() {
                                 setBuildingSuccess(null);
                                 try {
                                     const result = await populateRandomBuildings(20, true, selectedBuildingType);
-                                    const paths = await Forma.geometry.getPathsByCategory({category: "buildings"});
-                                    setBuildingPaths(paths);
+                                    // Use paths from result and update state
+                                    const paths = updateBuildingPaths(result.paths || []);
                                     const typeName = selectedBuildingType ? BuildingTypeDefinitions[selectedBuildingType].name : "random";
                                     setBuildingSuccess(`Successfully created ${result.created} ${typeName} building(s)! Total buildings: ${paths.length}`);
                                 } catch (err) {
