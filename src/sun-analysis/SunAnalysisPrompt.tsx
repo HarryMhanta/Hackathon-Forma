@@ -6,10 +6,6 @@ interface SunAnalysisPromptProps {
     onResult?: (result: SunAnalysisResult) => void;
 }
 
-/**
- * Prompt-based Sun Analysis Component
- * Provides MCP-like interface for natural language sun analysis commands
- */
 export function SunAnalysisPrompt({ onResult }: SunAnalysisPromptProps) {
     const [prompt, setPrompt] = useState<string>("");
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -24,7 +20,6 @@ export function SunAnalysisPrompt({ onResult }: SunAnalysisPromptProps) {
         setCommandHistory(prev => [...prev, prompt]);
 
         try {
-            // Parse the prompt
             const parsedCommand = parseSunPrompt(prompt);
             
             if (!parsedCommand) {
@@ -39,7 +34,6 @@ export function SunAnalysisPrompt({ onResult }: SunAnalysisPromptProps) {
                 return;
             }
 
-            // Execute the command
             let result: SunAnalysisResult;
             
             switch (parsedCommand.action) {
@@ -85,7 +79,6 @@ export function SunAnalysisPrompt({ onResult }: SunAnalysisPromptProps) {
             setLastResult(result);
             if (onResult) onResult(result);
             
-            // Clear prompt on success
             if (result.success) {
                 setPrompt("");
             }
